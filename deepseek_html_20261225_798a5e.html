@@ -1,0 +1,1053 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SignPrep Pro</title>
+  <!-- CDN Libraries -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/exporters/GLTFExporter.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/exporters/OBJExporter.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.16.105/pdf.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+  <style>
+    /* Global Styles */
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+    body {
+      font-family: 'Segoe UI', Roboto, system-ui, sans-serif;
+      background: #f5f7fb;
+      color: #1e293b;
+      padding: 20px;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+    .app-container {
+      max-width: 1400px;
+      margin: 0 auto;
+      width: 100%;
+      flex: 1;
+    }
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 28px;
+      flex-wrap: wrap;
+      gap: 16px;
+    }
+    h1 {
+      font-size: 2rem;
+      font-weight: 700;
+      background: linear-gradient(135deg, #2563eb, #7c3aed);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      letter-spacing: -0.02em;
+    }
+    .badge {
+      background: #e2e8f0;
+      color: #1e293b;
+      padding: 6px 16px;
+      border-radius: 40px;
+      font-size: 0.85rem;
+      font-weight: 500;
+    }
+    .upload-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 24px;
+      margin-bottom: 28px;
+    }
+    @media (max-width: 768px) {
+      .upload-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+    .upload-zone {
+      background: white;
+      border-radius: 24px;
+      padding: 24px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.04);
+      border: 1px solid #e9eef3;
+      transition: all 0.2s;
+    }
+    .upload-zone h2 {
+      font-size: 1.2rem;
+      font-weight: 600;
+      margin-bottom: 12px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .upload-zone h2 span {
+      background: #2563eb10;
+      color: #2563eb;
+      font-size: 0.8rem;
+      padding: 2px 10px;
+      border-radius: 20px;
+    }
+    .drop-area {
+      border: 2px dashed #cbd5e1;
+      border-radius: 16px;
+      padding: 28px 16px;
+      text-align: center;
+      cursor: pointer;
+      transition: all 0.2s;
+      background: #fafcff;
+      margin-bottom: 16px;
+    }
+    .drop-area:hover, .drop-area.dragover {
+      border-color: #2563eb;
+      background: #f0f7ff;
+    }
+    .drop-area p {
+      color: #64748b;
+      font-size: 0.95rem;
+      margin-bottom: 8px;
+    }
+    .drop-area input {
+      display: none;
+    }
+    .btn {
+      background: #2563eb;
+      color: white;
+      border: none;
+      padding: 10px 24px;
+      border-radius: 40px;
+      font-weight: 500;
+      font-size: 0.95rem;
+      cursor: pointer;
+      transition: background 0.2s, transform 0.1s;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      box-shadow: 0 2px 8px rgba(37, 99, 235, 0.25);
+    }
+    .btn:hover {
+      background: #1d4ed8;
+    }
+    .btn:active {
+      transform: scale(0.98);
+    }
+    .btn-secondary {
+      background: #eef2f6;
+      color: #1e293b;
+      box-shadow: none;
+      border: 1px solid #d1d9e6;
+    }
+    .btn-secondary:hover {
+      background: #e2e8f0;
+    }
+    .btn:disabled {
+      opacity: 0.5;
+      pointer-events: none;
+      box-shadow: none;
+    }
+    .file-info {
+      background: #f8fafc;
+      border-radius: 12px;
+      padding: 12px 16px;
+      font-size: 0.9rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 12px;
+      border: 1px solid #e9eef3;
+      word-break: break-all;
+    }
+    .file-info .filename {
+      font-weight: 500;
+      color: #1e293b;
+    }
+    .file-info .dims {
+      color: #2563eb;
+      font-weight: 600;
+      background: #2563eb10;
+      padding: 2px 10px;
+      border-radius: 16px;
+    }
+    .preview-section {
+      background: white;
+      border-radius: 24px;
+      padding: 24px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.04);
+      border: 1px solid #e9eef3;
+      margin-bottom: 28px;
+    }
+    .preview-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 16px;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+    #canvas-container {
+      width: 100%;
+      height: 400px;
+      border-radius: 16px;
+      background: #0f172a;
+      overflow: hidden;
+      position: relative;
+      border: 1px solid #334155;
+    }
+    .canvas-overlay {
+      position: absolute;
+      bottom: 12px;
+      left: 12px;
+      color: #94a3b8;
+      font-size: 0.8rem;
+      background: #0f172acc;
+      padding: 4px 12px;
+      border-radius: 20px;
+      backdrop-filter: blur(4px);
+    }
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-top: 16px;
+      align-items: center;
+    }
+    .status {
+      margin-left: auto;
+      font-size: 0.9rem;
+      color: #64748b;
+    }
+    .status.success {
+      color: #16a34a;
+    }
+    .status.error {
+      color: #dc2626;
+    }
+    .hidden {
+      display: none !important;
+    }
+    .loader {
+      display: inline-block;
+      width: 16px;
+      height: 16px;
+      border: 2px solid #ffffff40;
+      border-radius: 50%;
+      border-top-color: white;
+      animation: spin 0.8s linear infinite;
+    }
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+    .no-select {
+      user-select: none;
+    }
+    .footer-note {
+      text-align: center;
+      color: #94a3b8;
+      font-size: 0.8rem;
+      margin-top: 20px;
+    }
+  </style>
+</head>
+<body>
+  <div class="app-container">
+    <header>
+      <h1>✦ SignPrep Pro</h1>
+      <span class="badge">Client-side · No server</span>
+    </header>
+
+    <!-- Upload Zones -->
+    <div class="upload-grid">
+      <!-- Artwork Zone A -->
+      <div class="upload-zone">
+        <h2>🎨 Artwork <span>AI · PDF · SVG</span></h2>
+        <div class="drop-area" id="dropArtwork">
+          <p>Drop artwork here or click to browse</p>
+          <input type="file" id="fileArtwork" accept=".ai,.pdf,.svg">
+        </div>
+        <div class="file-info hidden" id="artworkInfo">
+          <span class="filename" id="artworkFilename">—</span>
+          <span class="dims" id="artworkDims">—</span>
+        </div>
+      </div>
+
+      <!-- Layout Zone B -->
+      <div class="upload-zone">
+        <h2>📐 Layout / Sign Size <span>PDF · SVG</span></h2>
+        <div class="drop-area" id="dropLayout">
+          <p>Drop layout reference here or click to browse</p>
+          <input type="file" id="fileLayout" accept=".pdf,.svg">
+        </div>
+        <div class="file-info hidden" id="layoutInfo">
+          <span class="filename" id="layoutFilename">—</span>
+          <span class="dims" id="layoutDims">—</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Preview Section -->
+    <div class="preview-section">
+      <div class="preview-header">
+        <h2 style="font-size: 1.2rem; font-weight: 600;">🖥️ 3D Preview</h2>
+        <button class="btn btn-secondary" id="resetViewBtn">Reset View</button>
+      </div>
+      <div id="canvas-container">
+        <div class="canvas-overlay">Drag to rotate · Scroll to zoom</div>
+      </div>
+      <div class="actions">
+        <button class="btn" id="generateZipBtn" disabled>
+          <span>📦</span> Generate ZIP (Stickers + Guide + 3D)
+        </button>
+        <button class="btn btn-secondary" id="exportGLTfBtn" disabled>
+          <span>🧊</span> Export GLTF
+        </button>
+        <button class="btn btn-secondary" id="exportOBJBtn" disabled>
+          <span>📐</span> Export OBJ
+        </button>
+        <span class="status" id="statusMessage">Upload artwork & layout to begin.</span>
+      </div>
+    </div>
+
+    <div class="footer-note">
+      All processing happens locally in your browser. No files are uploaded.
+    </div>
+  </div>
+
+  <script>
+    (function() {
+      // --- Global State ---
+      let scene, camera, renderer, controls;
+      let artworkObject = null;       // THREE.Object3D for artwork
+      let layoutObject = null;        // THREE.Object3D for layout reference
+      let artworkDimensions = { width: 0, height: 0 }; // in inches (or units)
+      let layoutDimensions = { width: 0, height: 0 };
+      let artworkFileName = '';
+      let layoutFileName = '';
+
+      // DOM Elements
+      const dropArtwork = document.getElementById('dropArtwork');
+      const fileArtwork = document.getElementById('fileArtwork');
+      const artworkInfo = document.getElementById('artworkInfo');
+      const artworkFilename = document.getElementById('artworkFilename');
+      const artworkDims = document.getElementById('artworkDims');
+
+      const dropLayout = document.getElementById('dropLayout');
+      const fileLayout = document.getElementById('fileLayout');
+      const layoutInfo = document.getElementById('layoutInfo');
+      const layoutFilename = document.getElementById('layoutFilename');
+      const layoutDims = document.getElementById('layoutDims');
+
+      const canvasContainer = document.getElementById('canvas-container');
+      const statusMessage = document.getElementById('statusMessage');
+      const generateZipBtn = document.getElementById('generateZipBtn');
+      const exportGLTfBtn = document.getElementById('exportGLTfBtn');
+      const exportOBJBtn = document.getElementById('exportOBJBtn');
+      const resetViewBtn = document.getElementById('resetViewBtn');
+
+      // --- Three.js Setup ---
+      function initThree() {
+        scene = new THREE.Scene();
+        scene.background = new THREE.Color(0x0f172a);
+
+        const width = canvasContainer.clientWidth;
+        const height = canvasContainer.clientHeight;
+
+        camera = new THREE.PerspectiveCamera(45, width / height, 0.1, 1000);
+        camera.position.set(4, 3, 8);
+        camera.lookAt(0, 0, 0);
+
+        renderer = new THREE.WebGLRenderer({ antialias: true });
+        renderer.setSize(width, height);
+        renderer.setPixelRatio(window.devicePixelRatio);
+        renderer.shadowMap.enabled = true;
+        renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+        canvasContainer.innerHTML = '';
+        canvasContainer.appendChild(renderer.domElement);
+
+        // Controls
+        controls = new THREE.OrbitControls(camera, renderer.domElement);
+        controls.enableDamping = true;
+        controls.dampingFactor = 0.05;
+        controls.autoRotate = false;
+        controls.enableZoom = true;
+        controls.target.set(0, 0, 0);
+
+        // Lighting
+        const ambientLight = new THREE.AmbientLight(0xffffff, 0.6);
+        scene.add(ambientLight);
+
+        const dirLight = new THREE.DirectionalLight(0xffffff, 1);
+        dirLight.position.set(5, 10, 7);
+        dirLight.castShadow = true;
+        scene.add(dirLight);
+
+        const fillLight = new THREE.DirectionalLight(0xffffff, 0.4);
+        fillLight.position.set(-5, 0, 5);
+        scene.add(fillLight);
+
+        // Grid & Axes (subtle)
+        const gridHelper = new THREE.GridHelper(10, 20, 0x334155, 0x1e293b);
+        gridHelper.position.y = -0.01;
+        scene.add(gridHelper);
+
+        // Add a subtle ground plane? Not necessary.
+
+        // Handle resize
+        window.addEventListener('resize', onWindowResize);
+        animate();
+      }
+
+      function onWindowResize() {
+        if (!camera || !renderer) return;
+        const width = canvasContainer.clientWidth;
+        const height = canvasContainer.clientHeight;
+        camera.aspect = width / height;
+        camera.updateProjectionMatrix();
+        renderer.setSize(width, height);
+      }
+
+      function animate() {
+        requestAnimationFrame(animate);
+        if (controls) controls.update();
+        if (renderer && scene && camera) renderer.render(scene, camera);
+      }
+
+      // --- Helper: Clear previous objects ---
+      function clearSceneObjects() {
+        if (artworkObject) {
+          scene.remove(artworkObject);
+          disposeObject(artworkObject);
+          artworkObject = null;
+        }
+        if (layoutObject) {
+          scene.remove(layoutObject);
+          disposeObject(layoutObject);
+          layoutObject = null;
+        }
+      }
+
+      function disposeObject(obj) {
+        obj.traverse((child) => {
+          if (child.geometry) child.geometry.dispose();
+          if (child.material) {
+            if (Array.isArray(child.material)) {
+              child.material.forEach(m => disposeMaterial(m));
+            } else {
+              disposeMaterial(child.material);
+            }
+          }
+        });
+      }
+
+      function disposeMaterial(mat) {
+        if (mat.map) mat.map.dispose();
+        if (mat.normalMap) mat.normalMap.dispose();
+        if (mat.roughnessMap) mat.roughnessMap.dispose();
+        if (mat.metalnessMap) mat.metalnessMap.dispose();
+        if (mat.emissiveMap) mat.emissiveMap.dispose();
+        if (mat.alphaMap) mat.alphaMap.dispose();
+        mat.dispose();
+      }
+
+      // --- Parse SVG dimensions ---
+      function parseSVGDimensions(svgText) {
+        const parser = new DOMParser();
+        const doc = parser.parseFromString(svgText, 'image/svg+xml');
+        const svg = doc.querySelector('svg');
+        if (!svg) return { width: 100, height: 100 }; // fallback
+
+        let width = parseFloat(svg.getAttribute('width')) || 0;
+        let height = parseFloat(svg.getAttribute('height')) || 0;
+        const viewBox = svg.getAttribute('viewBox');
+
+        if (viewBox) {
+          const parts = viewBox.trim().split(/[\s,]+/);
+          if (parts.length === 4) {
+            const vbWidth = parseFloat(parts[2]);
+            const vbHeight = parseFloat(parts[3]);
+            if (!width && vbWidth) width = vbWidth;
+            if (!height && vbHeight) height = vbHeight;
+          }
+        }
+
+        // If units are in pt or mm etc, we'll assume pixels for simplicity.
+        // For realistic sign prep, we'll convert to inches at 72 DPI for PDF.
+        // But for SVG, we'll treat as pixels. For consistency, we'll store
+        // width and height as is (units). Later we normalize to reasonable 3D units.
+
+        if (width <= 0) width = 100;
+        if (height <= 0) height = 100;
+
+        return { width, height };
+      }
+
+      // --- Parse PDF dimensions using pdf.js ---
+      async function parsePDFDimensions(arrayBuffer) {
+        try {
+          const loadingTask = pdfjsLib.getDocument({ data: arrayBuffer });
+          const pdf = await loadingTask.promise;
+          const page = await pdf.getPage(1);
+          const viewport = page.getViewport({ scale: 1.0 });
+          // viewport.width, viewport.height are in points (1/72 inch)
+          return {
+            width: viewport.width / 72,   // inches
+            height: viewport.height / 72  // inches
+          };
+        } catch (e) {
+          console.warn('PDF dimension parse error:', e);
+          return { width: 8.5, height: 11 }; // fallback letter size
+        }
+      }
+
+      // --- Create a 3D plane with texture from PDF or SVG ---
+      async function createPlaneFromSVG(svgText, width, height, color = 0xcccccc) {
+        // Render SVG to canvas
+        const canvas = document.createElement('canvas');
+        const scale = 2; // resolution multiplier
+        canvas.width = Math.max(1, Math.floor(width * scale));
+        canvas.height = Math.max(1, Math.floor(height * scale));
+        const ctx = canvas.getContext('2d');
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+        // Draw SVG
+        return new Promise((resolve) => {
+          const img = new Image();
+          const blob = new Blob([svgText], { type: 'image/svg+xml;charset=utf-8' });
+          const url = URL.createObjectURL(blob);
+          img.onload = () => {
+            ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+            URL.revokeObjectURL(url);
+            const texture = new THREE.CanvasTexture(canvas);
+            texture.needsUpdate = true;
+            const material = new THREE.MeshStandardMaterial({ map: texture, side: THREE.DoubleSide });
+            const geometry = new THREE.PlaneGeometry(width, height);
+            const mesh = new THREE.Mesh(geometry, material);
+            mesh.castShadow = true;
+            mesh.receiveShadow = true;
+            resolve(mesh);
+          };
+          img.onerror = () => {
+            URL.revokeObjectURL(url);
+            // fallback solid color
+            const material = new THREE.MeshStandardMaterial({ color, side: THREE.DoubleSide });
+            const geometry = new THREE.PlaneGeometry(width, height);
+            const mesh = new THREE.Mesh(geometry, material);
+            resolve(mesh);
+          };
+          img.src = url;
+        });
+      }
+
+      // --- Render PDF page to texture ---
+      async function createPlaneFromPDF(arrayBuffer, width, height) {
+        try {
+          const loadingTask = pdfjsLib.getDocument({ data: arrayBuffer });
+          const pdf = await loadingTask.promise;
+          const page = await pdf.getPage(1);
+          const viewport = page.getViewport({ scale: 2.0 });
+
+          const canvas = document.createElement('canvas');
+          canvas.width = viewport.width;
+          canvas.height = viewport.height;
+          const ctx = canvas.getContext('2d');
+
+          const renderContext = {
+            canvasContext: ctx,
+            viewport: viewport
+          };
+          await page.render(renderContext).promise;
+
+          const texture = new THREE.CanvasTexture(canvas);
+          texture.needsUpdate = true;
+
+          // Normalize 3D size: keep aspect ratio, scale to reasonable 3D units (e.g., max dimension 4)
+          const maxDim = 4;
+          const scaleFactor = maxDim / Math.max(width, height);
+          const w3d = width * scaleFactor;
+          const h3d = height * scaleFactor;
+
+          const material = new THREE.MeshStandardMaterial({ map: texture, side: THREE.DoubleSide });
+          const geometry = new THREE.PlaneGeometry(w3d, h3d);
+          const mesh = new THREE.Mesh(geometry, material);
+          mesh.castShadow = true;
+          mesh.receiveShadow = true;
+          return mesh;
+        } catch (e) {
+          console.warn('PDF render error:', e);
+          const material = new THREE.MeshStandardMaterial({ color: 0xcccccc, side: THREE.DoubleSide });
+          const geometry = new THREE.PlaneGeometry(3, 4);
+          const mesh = new THREE.Mesh(geometry, material);
+          return mesh;
+        }
+      }
+
+      // --- Unified artwork loader (handles AI, PDF, SVG) ---
+      async function loadArtwork(file) {
+        const ext = file.name.split('.').pop().toLowerCase();
+        const arrayBuffer = await file.arrayBuffer();
+
+        let dimensions = { width: 8.5, height: 11 };
+        let mesh = null;
+
+        if (ext === 'svg') {
+          const text = new TextDecoder().decode(arrayBuffer);
+          dimensions = parseSVGDimensions(text);
+          // Normalize 3D size
+          const maxDim = 4;
+          const scaleFactor = maxDim / Math.max(dimensions.width, dimensions.height);
+          const w3d = dimensions.width * scaleFactor;
+          const h3d = dimensions.height * scaleFactor;
+
+          // We'll use a plane with texture from SVG
+          const canvas = document.createElement('canvas');
+          const scale = 2;
+          canvas.width = Math.max(1, Math.floor(dimensions.width * scale));
+          canvas.height = Math.max(1, Math.floor(dimensions.height * scale));
+          const ctx = canvas.getContext('2d');
+          ctx.fillStyle = '#ffffff';
+          ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+          await new Promise((resolve, reject) => {
+            const img = new Image();
+            const blob = new Blob([text], { type: 'image/svg+xml;charset=utf-8' });
+            const url = URL.createObjectURL(blob);
+            img.onload = () => {
+              ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+              URL.revokeObjectURL(url);
+              const texture = new THREE.CanvasTexture(canvas);
+              texture.needsUpdate = true;
+              const material = new THREE.MeshStandardMaterial({ map: texture, side: THREE.DoubleSide });
+              const geometry = new THREE.PlaneGeometry(w3d, h3d);
+              mesh = new THREE.Mesh(geometry, material);
+              mesh.castShadow = true;
+              mesh.receiveShadow = true;
+              resolve();
+            };
+            img.onerror = () => {
+              URL.revokeObjectURL(url);
+              const material = new THREE.MeshStandardMaterial({ color: 0x88aaff, side: THREE.DoubleSide });
+              const geometry = new THREE.PlaneGeometry(w3d, h3d);
+              mesh = new THREE.Mesh(geometry, material);
+              resolve();
+            };
+            img.src = url;
+          });
+        } else {
+          // AI or PDF: both PDF-compatible
+          dimensions = await parsePDFDimensions(arrayBuffer);
+          mesh = await createPlaneFromPDF(arrayBuffer, dimensions.width, dimensions.height);
+        }
+
+        return { mesh, dimensions, fileName: file.name };
+      }
+
+      // --- Layout loader (PDF, SVG) ---
+      async function loadLayout(file) {
+        const ext = file.name.split('.').pop().toLowerCase();
+        const arrayBuffer = await file.arrayBuffer();
+
+        let dimensions = { width: 8.5, height: 11 };
+        let mesh = null;
+
+        if (ext === 'svg') {
+          const text = new TextDecoder().decode(arrayBuffer);
+          dimensions = parseSVGDimensions(text);
+          const maxDim = 3.5; // slightly smaller so it doesn't overshadow artwork
+          const scaleFactor = maxDim / Math.max(dimensions.width, dimensions.height);
+          const w3d = dimensions.width * scaleFactor;
+          const h3d = dimensions.height * scaleFactor;
+          // Create transparent/outline plane for layout reference
+          const geometry = new THREE.PlaneGeometry(w3d, h3d);
+          const material = new THREE.MeshStandardMaterial({
+            color: 0x3b82f6,
+            transparent: true,
+            opacity: 0.25,
+            side: THREE.DoubleSide
+          });
+          mesh = new THREE.Mesh(geometry, material);
+          mesh.castShadow = false;
+          mesh.receiveShadow = false;
+        } else {
+          dimensions = await parsePDFDimensions(arrayBuffer);
+          // For layout, we'll just create a semi-transparent blue plane
+          const maxDim = 3.5;
+          const scaleFactor = maxDim / Math.max(dimensions.width, dimensions.height);
+          const w3d = dimensions.width * scaleFactor;
+          const h3d = dimensions.height * scaleFactor;
+          const geometry = new THREE.PlaneGeometry(w3d, h3d);
+          const material = new THREE.MeshStandardMaterial({
+            color: 0x3b82f6,
+            transparent: true,
+            opacity: 0.2,
+            side: THREE.DoubleSide
+          });
+          mesh = new THREE.Mesh(geometry, material);
+        }
+
+        // Offset layout slightly behind artwork
+        mesh.position.z = -0.1;
+        return { mesh, dimensions, fileName: file.name };
+      }
+
+      // --- Update UI state ---
+      function updateUI() {
+        const hasArtwork = artworkObject !== null;
+        const hasLayout = layoutObject !== null;
+        const ready = hasArtwork && hasLayout;
+
+        generateZipBtn.disabled = !ready;
+        exportGLTfBtn.disabled = !hasArtwork;
+        exportOBJBtn.disabled = !hasArtwork;
+
+        if (ready) {
+          statusMessage.textContent = '✅ Ready to generate exports.';
+          statusMessage.className = 'status success';
+        } else if (hasArtwork) {
+          statusMessage.textContent = '⬆️ Upload layout reference to enable ZIP.';
+          statusMessage.className = 'status';
+        } else {
+          statusMessage.textContent = 'Upload artwork & layout to begin.';
+          statusMessage.className = 'status';
+        }
+      }
+
+      // --- Process artwork upload ---
+      async function handleArtworkFile(file) {
+        if (!file) return;
+        statusMessage.textContent = '⏳ Loading artwork...';
+        statusMessage.className = 'status';
+
+        try {
+          const { mesh, dimensions, fileName } = await loadArtwork(file);
+          // Remove previous
+          if (artworkObject) {
+            scene.remove(artworkObject);
+            disposeObject(artworkObject);
+          }
+          artworkObject = mesh;
+          artworkDimensions = dimensions;
+          artworkFileName = fileName;
+          scene.add(artworkObject);
+
+          // Update UI
+          artworkInfo.classList.remove('hidden');
+          artworkFilename.textContent = fileName;
+          artworkDims.textContent = `${dimensions.width.toFixed(2)}" × ${dimensions.height.toFixed(2)}"`;
+
+          updateUI();
+        } catch (e) {
+          console.error(e);
+          statusMessage.textContent = '❌ Error loading artwork: ' + e.message;
+          statusMessage.className = 'status error';
+        }
+      }
+
+      // --- Process layout upload ---
+      async function handleLayoutFile(file) {
+        if (!file) return;
+        statusMessage.textContent = '⏳ Loading layout...';
+        statusMessage.className = 'status';
+
+        try {
+          const { mesh, dimensions, fileName } = await loadLayout(file);
+          if (layoutObject) {
+            scene.remove(layoutObject);
+            disposeObject(layoutObject);
+          }
+          layoutObject = mesh;
+          layoutDimensions = dimensions;
+          layoutFileName = fileName;
+          scene.add(layoutObject);
+
+          layoutInfo.classList.remove('hidden');
+          layoutFilename.textContent = fileName;
+          layoutDims.textContent = `${dimensions.width.toFixed(2)}" × ${dimensions.height.toFixed(2)}"`;
+
+          updateUI();
+        } catch (e) {
+          console.error(e);
+          statusMessage.textContent = '❌ Error loading layout: ' + e.message;
+          statusMessage.className = 'status error';
+        }
+      }
+
+      // --- Setup drag & drop for both zones ---
+      function setupDropZone(dropEl, inputEl, handler) {
+        dropEl.addEventListener('click', () => inputEl.click());
+        dropEl.addEventListener('dragover', (e) => {
+          e.preventDefault();
+          dropEl.classList.add('dragover');
+        });
+        dropEl.addEventListener('dragleave', () => {
+          dropEl.classList.remove('dragover');
+        });
+        dropEl.addEventListener('drop', (e) => {
+          e.preventDefault();
+          dropEl.classList.remove('dragover');
+          const files = e.dataTransfer.files;
+          if (files.length > 0) {
+            handler(files[0]);
+          }
+        });
+        inputEl.addEventListener('change', (e) => {
+          if (e.target.files.length > 0) {
+            handler(e.target.files[0]);
+          }
+          inputEl.value = ''; // reset
+        });
+      }
+
+      // --- Generate ZIP (Sticker PDFs, Installation Guide, 3D model) ---
+      async function generateZip() {
+        if (!artworkObject || !layoutObject) return;
+
+        statusMessage.textContent = '⏳ Generating ZIP...';
+        statusMessage.className = 'status';
+
+        try {
+          const zip = new JSZip();
+
+          // 1. Sticker PDF (using pdf-lib)
+          const stickerPdfBytes = await createStickerPDF();
+          zip.file('stickers.pdf', stickerPdfBytes);
+
+          // 2. Installation Guide PDF
+          const guidePdfBytes = await createInstallationGuidePDF();
+          zip.file('installation-guide.pdf', guidePdfBytes);
+
+          // 3. 3D Model (GLTF)
+          const gltfBlob = await exportGLTF();
+          zip.file('model.gltf', gltfBlob);
+
+          // 4. OBJ Model
+          const objText = await exportOBJText();
+          zip.file('model.obj', objText);
+
+          // 5. Metadata text
+          const meta = `SignPrep Pro Export\nArtwork: ${artworkFileName}\nDimensions: ${artworkDimensions.width.toFixed(2)} x ${artworkDimensions.height.toFixed(2)} inches\nLayout: ${layoutFileName}\nDimensions: ${layoutDimensions.width.toFixed(2)} x ${layoutDimensions.height.toFixed(2)} inches\nGenerated: ${new Date().toISOString()}`;
+          zip.file('metadata.txt', meta);
+
+          const content = await zip.generateAsync({ type: 'blob' });
+          downloadBlob(content, 'signprep-pro-export.zip');
+
+          statusMessage.textContent = '✅ ZIP generated and downloaded!';
+          statusMessage.className = 'status success';
+        } catch (e) {
+          console.error(e);
+          statusMessage.textContent = '❌ ZIP generation failed: ' + e.message;
+          statusMessage.className = 'status error';
+        }
+      }
+
+      // --- Create Sticker PDF using pdf-lib ---
+      async function createStickerPDF() {
+        const { PDFDocument, rgb } = PDFLib;
+        const pdfDoc = await PDFDocument.create();
+        const page = pdfDoc.addPage();
+
+        // Convert inches to points (1 inch = 72 points)
+        const widthPt = artworkDimensions.width * 72;
+        const heightPt = artworkDimensions.height * 72;
+        page.setSize(widthPt, heightPt);
+
+        // Draw a border
+        const { width, height } = page.getSize();
+        page.drawRectangle({
+          x: 5,
+          y: 5,
+          width: width - 10,
+          height: height - 10,
+          borderColor: rgb(0.2, 0.2, 0.2),
+          borderWidth: 2,
+          borderOpacity: 1,
+        });
+
+        // Add text
+        page.drawText('Sticker Artwork', {
+          x: 20,
+          y: height - 40,
+          size: 16,
+          color: rgb(0.1, 0.1, 0.1),
+        });
+        page.drawText(`Dimensions: ${artworkDimensions.width.toFixed(2)}" × ${artworkDimensions.height.toFixed(2)}"`, {
+          x: 20,
+          y: height - 65,
+          size: 12,
+          color: rgb(0.3, 0.3, 0.3),
+        });
+
+        // Optionally embed a preview rectangle
+        page.drawRectangle({
+          x: 40,
+          y: 80,
+          width: width - 80,
+          height: height - 160,
+          color: rgb(0.95, 0.95, 0.98),
+          borderColor: rgb(0.8, 0.8, 0.9),
+          borderWidth: 1,
+        });
+
+        return await pdfDoc.save();
+      }
+
+      // --- Create Installation Guide PDF ---
+      async function createInstallationGuidePDF() {
+        const { PDFDocument, rgb, StandardFonts } = PDFLib;
+        const pdfDoc = await PDFDocument.create();
+        const font = await pdfDoc.embedFont(StandardFonts.Helvetica);
+        const page = pdfDoc.addPage([595, 842]); // A4
+        const { width, height } = page.getSize();
+
+        // Title
+        page.drawText('Installation Guide', {
+          x: 50,
+          y: height - 70,
+          size: 28,
+          font: font,
+          color: rgb(0.1, 0.2, 0.5),
+        });
+
+        // Divider
+        page.drawLine({
+          start: { x: 50, y: height - 90 },
+          end: { x: width - 50, y: height - 90 },
+          thickness: 1,
+          color: rgb(0.7, 0.7, 0.7),
+        });
+
+        // Content
+        const lines = [
+          `Artwork: ${artworkFileName}`,
+          `Artwork Dimensions: ${artworkDimensions.width.toFixed(2)}" × ${artworkDimensions.height.toFixed(2)}"`,
+          `Layout Reference: ${layoutFileName}`,
+          `Layout Dimensions: ${layoutDimensions.width.toFixed(2)}" × ${layoutDimensions.height.toFixed(2)}"`,
+          '',
+          'Steps:',
+          '1. Print the sticker PDF on adhesive vinyl.',
+          '2. Cut along the border.',
+          '3. Clean the mounting surface thoroughly.',
+          '4. Peel the backing and apply the sticker.',
+          '5. Use the layout reference to verify placement.',
+          '',
+          'Generated by SignPrep Pro — client-side sign preparation.',
+        ];
+
+        let y = height - 130;
+        for (const line of lines) {
+          if (line === '') {
+            y -= 20;
+            continue;
+          }
+          page.drawText(line, {
+            x: 50,
+            y: y,
+            size: 12,
+            font: font,
+            color: rgb(0.2, 0.2, 0.2),
+          });
+          y -= 20;
+        }
+
+        return await pdfDoc.save();
+      }
+
+      // --- Export GLTF Blob ---
+      function exportGLTF() {
+        return new Promise((resolve, reject) => {
+          const exporter = new THREE.GLTFExporter();
+          exporter.parse(
+            scene,
+            (result) => {
+              if (result instanceof ArrayBuffer) {
+                resolve(new Blob([result], { type: 'model/gltf-binary' }));
+              } else {
+                const output = JSON.stringify(result, null, 2);
+                resolve(new Blob([output], { type: 'application/json' }));
+              }
+            },
+            (error) => reject(error),
+            { binary: false }
+          );
+        });
+      }
+
+      // --- Export OBJ text ---
+      function exportOBJText() {
+        return new Promise((resolve, reject) => {
+          const exporter = new THREE.OBJExporter();
+          const result = exporter.parse(scene);
+          resolve(result);
+        });
+      }
+
+      // --- Download helper ---
+      function downloadBlob(blob, filename) {
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+      }
+
+      // --- Event Listeners ---
+      function init() {
+        initThree();
+
+        // Setup drop zones
+        setupDropZone(dropArtwork, fileArtwork, handleArtworkFile);
+        setupDropZone(dropLayout, fileLayout, handleLayoutFile);
+
+        // Generate ZIP
+        generateZipBtn.addEventListener('click', generateZip);
+
+        // Export GLTF
+        exportGLTfBtn.addEventListener('click', async () => {
+          try {
+            statusMessage.textContent = '⏳ Exporting GLTF...';
+            const blob = await exportGLTF();
+            downloadBlob(blob, 'signprep-model.gltf');
+            statusMessage.textContent = '✅ GLTF exported.';
+            statusMessage.className = 'status success';
+          } catch (e) {
+            statusMessage.textContent = '❌ GLTF export failed.';
+            statusMessage.className = 'status error';
+          }
+        });
+
+        // Export OBJ
+        exportOBJBtn.addEventListener('click', async () => {
+          try {
+            statusMessage.textContent = '⏳ Exporting OBJ...';
+            const text = await exportOBJText();
+            const blob = new Blob([text], { type: 'text/plain' });
+            downloadBlob(blob, 'signprep-model.obj');
+            statusMessage.textContent = '✅ OBJ exported.';
+            statusMessage.className = 'status success';
+          } catch (e) {
+            statusMessage.textContent = '❌ OBJ export failed.';
+            statusMessage.className = 'status error';
+          }
+        });
+
+        // Reset view
+        resetViewBtn.addEventListener('click', () => {
+          camera.position.set(4, 3, 8);
+          controls.target.set(0, 0, 0);
+          controls.update();
+        });
+      }
+
+      // Start
+      init();
+    })();
+  </script>
+</body>
+</html>
